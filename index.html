@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Police Chase Mobile</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0a1929 0%, #1a365d 100%);
+            color: #fff;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 100%;
+            height: 100%;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        header {
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            width: 100%;
+        }
+        
+        h1 {
+            font-size: 24px;
+            color: #3b82f6;
+            text-shadow: 0 0 10px rgba(59, 130, 246, 0.7);
+            margin-bottom: 5px;
+        }
+        
+        #game-container {
+            position: relative;
+            width: 100%;
+            flex: 1;
+            overflow: hidden;
+        }
+        
+        #game-canvas {
+            background: #1e293b;
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+        
+        #hud {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            z-index: 10;
+        }
+        
+        .hud-item {
+            display: flex;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 5px 10px;
+            border-radius: 4px;
+            border-left: 3px solid #3b82f6;
+            font-size: 14px;
+        }
+        
+        .hud-icon {
+            width: 16px;
+            height: 16px;
+            margin-right: 8px;
+        }
+        
+        #health .hud-icon {
+            background-color: #ef4444;
+        }
+        
+        #ammo .hud-icon {
+            background-color: #f59e0b;
+        }
+        
+        #score .hud-icon {
+            background-color: #10b981;
+        }
+        
+        #phase .hud-icon {
+            background-color: #8b5cf6;
+        }
+        
+        #weapon-info {
+            position: absolute;
+            bottom: 70px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 8px 15px;
+            border-radius: 4px;
+            border-left: 3px solid #3b82f6;
+            font-size: 14px;
+        }
+        
+        #controls {
+            position: absolute;
+            width: 100%;
+            bottom: 0;
+            left: 0;
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            z-index: 20;
+            pointer-events: none;
+        }
+        
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            pointer-events: auto;
+        }
+        
+        #movement-controls {
+            align-items: flex-start;
+        }
+        
+        #action-controls {
+            align-items: flex-end;
+        }
+        
+        .control-row {
+            display: flex;
+            margin-bottom: 5px;
+        }
+        
+        .control-btn {
+            width: 60px;
+            height: 60px;
+            background: rgba(59, 130, 246, 0.7);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 5px;
+            color: white;
+            font-size: 20px;
+            border: 2px solid white;
+            touch-action: manipulation;
+        }
+        
+        .control-btn:active {
+            background: rgba(59, 130, 246, 1);
+            transform: scale(0.95);
+        }
+        
+        #shoot-btn {
+            width: 80px;
+            height: 80px;
+            background: rgba(239, 68, 68, 0.7);
+            font-size: 24px;
+        }
+        
+        #shoot-btn:active {
+            background: rgba(239, 68, 68, 1);
+        }
+        
+        #reload-btn {
+            background: rgba(245, 158, 11, 0.7);
+        }
+        
+        #reload-btn:active {
+            background: rgba(245, 158, 11, 1);
+        }
+        
+        #game-menu {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 30;
+            padding: 20px;
+        }
+        
+        #game-menu h2 {
+            font-size: 28px;
+            color: #3b82f6;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        #start-btn {
+            padding: 15px 30px;
+            background: #3b82f6;
+            border: none;
+            border-radius: 5px;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+        
+        #game-over {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 30;
+            display: none;
+            padding: 20px;
+        }
+        
+        #game-over h2 {
+            font-size: 32px;
+            color: #ef4444;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        #final-score {
+            font-size: 24px;
+            color: #f59e0b;
+            margin-bottom: 20px;
+        }
+        
+        #restart-btn {
+            padding: 15px 25px;
+            background: #3b82f6;
+            border: none;
+            border-radius: 5px;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        #crosshair {
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            border: 2px solid white;
+            border-radius: 50%;
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            z-index: 15;
+            display: none;
+        }
+        
+        #boss-health {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80%;
+            height: 20px;
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 10px;
+            border: 2px solid #ef4444;
+            overflow: hidden;
+            display: none;
+            z-index: 10;
+        }
+        
+        #boss-health-bar {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #ef4444 0%, #f59e0b 100%);
+            transition: width 0.3s;
+        }
+        
+        #phase-info {
+            position: absolute;
+            top: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.6);
+            padding: 5px 15px;
+            border-radius: 4px;
+            border-left: 3px solid #8b5cf6;
+            display: none;
+            z-index: 10;
+            text-align: center;
+            font-size: 14px;
+        }
+        
+        #joystick {
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            background: rgba(59, 130, 246, 0.3);
+            border-radius: 50%;
+            left: 40px;
+            bottom: 40px;
+            z-index: 10;
+            display: none;
+            touch-action: none;
+        }
+        
+        #joystick-handle {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background: rgba(59, 130, 246, 0.9);
+            border-radius: 50%;
+            top: 25px;
+            left: 25px;
+        }
+        
+        footer {
+            padding: 10px;
+            color: #9ca3af;
+            font-size: 12px;
+            background: rgba(0, 0, 0, 0.7);
+            width: 100%;
+        }
+        
+        /* Media queries para diferentes tamanhos de tela */
+        @media (max-height: 600px) {
+            .control-btn {
+                width: 50px;
+                height: 50px;
+                font-size: 16px;
+            }
+            
+            #shoot-btn {
+                width: 70px;
+                height: 70px;
+                font-size: 20px;
+            }
+            
+            h1 {
+                font-size: 20px;
+            }
+        }
+        
+        @media (max-width: 350px) {
+            .control-btn {
+                width: 45px;
+                height: 45px;
+                font-size: 14px;
+                margin: 3px;
+            }
+            
+            #shoot-btn {
+                width: 60px;
+                height: 60px;
+                font-size: 18px;
+            }
+            
+            #weapon-info {
+                bottom: 60px;
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>POLICE CHASE MOBILE</h1>
+            <p>Use os controles para mover e atirar!</p>
+        </header>
+        
+        <div id="game-container">
+            <canvas id="game-canvas"></canvas>
+            
+            <div id="hud">
+                <div id="health" class="hud-item">
+                    <div class="hud-icon"></div>
+                    <span id="health-value">100</span>
+                </div>
+                <div id="ammo" class="hud-item">
+                    <div class="hud-icon"></div>
+                    <span id="ammo-value">30</span>
+                </div>
+                <div id="score" class="hud-item">
+                    <div class="hud-icon"></div>
+                    <span id="score-value">0</span>
+                </div>
+                <div id="phase" class="hud-item">
+                    <div class="hud-icon"></div>
+                    <span id="phase-value">Missão 1</span>
+                </div>
+            </div>
+            
+            <div id="boss-health">
+                <div id="boss-health-bar"></div>
+            </div>
+            
+            <div id="phase-info">
+                Ladrões eliminados! Chefe do crime chegando...
+            </div>
+            
+            <div id="weapon-info">
+                Arma: <span id="weapon-name">Pistola</span>
+            </div>
+            
+            <div id="controls">
+                <div id="movement-controls" class="control-group">
+                    <div class="control-row">
+                        <div id="up-btn" class="control-btn">↑</div>
+                    </div>
+                    <div class="control-row">
+                        <div id="left-btn" class="control-btn">←</div>
+                        <div id="down-btn" class="control-btn">↓</div>
+                        <div id="right-btn" class="control-btn">→</div>
+                    </div>
+                </div>
+                
+                <div id="action-controls" class="control-group">
+                    <div id="reload-btn" class="control-btn">R</div>
+                    <div id="shoot-btn" class="control-btn">🔫</div>
+                </div>
+            </div>
+            
+            <div id="game-menu">
+                <h2>POLICE CHASE MOBILE</h2>
+                <p>Complete 5 missões e prenda o chefão do crime!</p>
+                <p>Use os botões para mover e atirar</p>
+                <button id="start-btn">Iniciar Missão</button>
+            </div>
+            
+            <div id="game-over">
+                <h2>FIM DE JOGO</h2>
+                <p>Sua pontuação: <span id="final-score">0</span></p>
+                <p>Missão alcançada: <span id="final-phase">1</span></p>
+                <button id="restart-btn">Jogar Novamente</button>
+            </div>
+            
+            <div id="crosshair"></div>
+        </div>
+        
+        <footer>
+            <p>Desenvolvido para dispositivos móveis - Use os controles touch para jogar!</p>
+        </footer>
+    </div>
+
+    <script>
+        // Configuração do jogo
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        const gameContainer = document.getElementById('game-container');
+        
+        // Ajustar tamanho do canvas para a tela do dispositivo
+        function resizeCanvas() {
+            canvas.width = gameContainer.clientWidth;
+            canvas.height = gameContainer.clientHeight;
+        }
+        
+        // Elementos da UI
+        const startBtn = document.getElementById('start-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const gameMenu = document.getElementById('game-menu');
+        const gameOverScreen = document.getElementById('game-over');
+        const bossHealthBar = document.getElementById('boss-health');
+        const phaseInfo = document.getElementById('phase-info');
+        
+        // Botões de controle
+        const upBtn = document.getElementById('up-btn');
+        const downBtn = document.getElementById('down-btn');
+        const leftBtn = document.getElementById('left-btn');
+        const rightBtn = document.getElementById('right-btn');
+        const shootBtn = document.getElementById('shoot-btn');
+        const reloadBtn = document.getElementById('reload-btn');
+        
+        // Variáveis do jogo
+        let gameRunning = false;
+        let currentPhase = 1;
+        let enemiesKilledInPhase = 0;
+        let enemiesToKill = 5;
+        let bossActive = false;
+        let phaseTransition = false;
+        
+        let player = {
+            x: 0,
+            y: 0,
+            radius: 20,
+            color: '#3b82f6',
+            speed: 5,
+            health: 100,
+            ammo: 30,
+            score: 0,
+            direction: 0
+        };
+        
+        // Estado dos controles
+        const controls = {
+            up: false,
+            down: false,
+            left: false,
+            right: false,
+            shoot: false
+        };
+        
+        // Armas
+        const weapons = [
+            { name: 'Pistola', damage: 15, cooldown: 15, ammo: 12, color: '#ccc' },
+            { name: 'Shotgun', damage: 40, cooldown: 40, ammo: 6, color: '#8b4513' },
+            { name: 'Rifle', damage: 25, cooldown: 10, ammo: 30, color: '#663300' }
+        ];
+        let currentWeapon = 0;
+        
+        // Inimigos (ladrões)
+        let enemies = [];
+        
+        // Civis
+        let civilians = [];
+        
+        // Chefão do crime
+        let boss = null;
+        
+        // Projéteis
+        let bullets = [];
+        
+        // Recursos
+        let resources = [];
+        
+        // Controles de toque
+        let touchStartX = 0;
+        let touchStartY = 0;
+        
+        // Inicialização do jogo
+        function init() {
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            
+            // Posicionar o jogador no centro
+            player.x = canvas.width / 2;
+            player.y = canvas.height / 2;
+            
+            // Criar inimigos iniciais
+            spawnEnemiesForPhase();
+            
+            // Criar civis
+            spawnCivilians();
+            
+            // Criar recursos iniciais
+            spawnResource('ammo');
+            spawnResource('health');
+            
+            // Iniciar o loop do jogo
+            gameLoop();
+            
+            // Configurar event listeners
+            setupEventListeners();
+        }
+        
+        // Configurar event listeners
+        function setupEventListeners() {
+            // Botões de controle
+            upBtn.addEventListener('touchstart', () => controls.up = true);
+            upBtn.addEventListener('touchend', () => controls.up = false);
+            
+            downBtn.addEventListener('touchstart', () => controls.down = true);
+            downBtn.addEventListener('touchend', () => controls.down = false);
+            
+            leftBtn.addEventListener('touchstart', () => controls.left = true);
+            leftBtn.addEventListener('touchend', () => controls.left = false);
+            
+            rightBtn.addEventListener('touchstart', () => controls.right = true);
+            rightBtn.addEventListener('touchend', () => controls.right = false);
+            
+            shootBtn.addEventListener('touchstart', () => {
+                controls.shoot = true;
+                // Disparar continuamente enquanto o botão está pressionado
+                shootInterval = setInterval(shoot, weapons[currentWeapon].cooldown);
+            });
+            
+            shootBtn.addEventListener('touchend', () => {
+                controls.shoot = false;
+                clearInterval(shootInterval);
+            });
+            
+            reloadBtn.addEventListener('touchstart', () => {
+                player.ammo = weapons[currentWeapon].ammo;
+                updateAmmoDisplay();
+            });
+            
+            // Controle por deslize (swipe) na tela
+            canvas.addEventListener('touchstart', (e) => {
+                touchStartX = e.touches[0].clientX;
+                touchStartY = e.touches[0].clientY;
+                e.preventDefault();
+            });
+            
+            canvas.addEventListener('touchmove', (e) => {
+                // Implementar controle de mira por toque se necessário
+                e.preventDefault();
+            });
+            
+            // Botão de iniciar
+            startBtn.addEventListener('click', () => {
+                gameMenu.style.display = 'none';
+                gameRunning = true;
+            });
+            
+            // Botão de reiniciar
+            restartBtn.addEventListener('click', restartGame);
+        }
+        
+        let shootInterval;
+        
+        // Loop principal do jogo
+        function gameLoop() {
+            if (gameRunning) {
+                update();
+                render();
+            }
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // Atualizar a lógica do jogo
+        function update() {
+            // Movimento do jogador baseado nos controles
+            if (controls.up) player.y -= player.speed;
+            if (controls.down) player.y += player.speed;
+            if (controls.left) player.x -= player.speed;
+            if (controls.right) player.x += player.speed;
+            
+            // Manter o jogador dentro dos limites
+            player.x = Math.max(player.radius, Math.min(canvas.width - player.radius, player.x));
+            player.y = Math.max(player.radius, Math.min(canvas.height - player.radius, player.y));
+            
+            // Disparar se o botão de atirar está pressionado
+            if (controls.shoot) {
+                // A direção do tiro é para a direita por padrão em mobile
+                player.direction = 0;
+            }
+            
+            // Atualizar projéteis
+            updateBullets();
+            
+            // Atualizar inimigos
+            updateEnemies();
+            
+            // Atualizar civis
+            updateCivilians();
+            
+            // Atualizar boss
+            if (bossActive) {
+                updateBoss();
+            }
+            
+            // Atualizar recursos
+            updateResources();
+            
+            // Verificar se o jogador morreu
+            if (player.health <= 0) {
+                gameOver();
+            }
+            
+            // Verificar se todos os inimigos da fase foram mortos
+            if (enemies.length === 0 && !bossActive && !phaseTransition && currentPhase < 5) {
+                phaseTransition = true;
+                showPhaseComplete();
+                setTimeout(() => {
+                    nextPhase();
+                    phaseTransition = false;
+                }, 3000);
+            }
+            
+            // Verificar se o boss foi derrotado
+            if (boss && boss.health <= 0) {
+                bossActive = false;
+                player.score += 1000;
+                updateScoreDisplay();
+                showPhaseComplete();
+                
+                // Avançar para a próxima fase ou finalizar o jogo
+                if (currentPhase < 5) {
+                    phaseTransition = true;
+                    setTimeout(() => {
+                        nextPhase();
+                        phaseTransition = false;
+                    }, 3000);
+                } else {
+                    setTimeout(() => {
+                        gameOver(true);
+                    }, 3000);
+                }
+            }
+        }
+        
+        // Renderizar o jogo
+        function render() {
+            // Limpar o canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Desenhar fundo (cenário urbano)
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Desenhar recursos
+            drawResources();
+            
+            // Desenhar civis
+            drawCivilians();
+            
+            // Desenhar projéteis
+            drawBullets();
+            
+            // Desenhar inimigos
+            drawEnemies();
+            
+            // Desenhar boss
+            if (bossActive) {
+                drawBoss();
+            }
+            
+            // Desenhar jogador
+            drawPlayer();
+            
+            // Desenhar mensagem de transição de fase
+            if (phaseTransition) {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                ctx.fillStyle = '#3b82f6';
+                ctx.font = '24px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('MISSÃO ' + currentPhase + ' CONCLUÍDA!', canvas.width / 2, canvas.height / 2 - 30);
+                ctx.fillText('+' + (currentPhase * 200) + ' PONTOS', canvas.width / 2, canvas.height / 2 + 30);
+            }
+        }
+        
+        // Desenhar o jogador (policial)
+        function drawPlayer() {
+            // Corpo do jogador
+            ctx.beginPath();
+            ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+            ctx.fillStyle = player.color;
+            ctx.fill();
+            ctx.closePath();
+            
+            // Detalhes do policial
+            ctx.fillStyle = '#1e40af';
+            ctx.beginPath();
+            ctx.arc(player.x, player.y, player.radius * 0.6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.closePath();
+            
+            // Direção do jogador (arma) - sempre para a direita em mobile
+            const endX = player.x + 30;
+            const endY = player.y;
+            
+            ctx.beginPath();
+            ctx.moveTo(player.x, player.y);
+            ctx.lineTo(endX, endY);
+            ctx.strokeStyle = weapons[currentWeapon].color;
+            ctx.lineWidth = 4;
+            ctx.stroke();
+            ctx.closePath();
+            
+            // Chapéu de policial
+            ctx.fillStyle = '#1e40af';
+            ctx.beginPath();
+            ctx.arc(player.x, player.y - player.radius * 0.8, player.radius * 0.7, 0, Math.PI, true);
+            ctx.fill();
+            ctx.closePath();
+        }
+        
+        // Atirar
+        function shoot() {
+            if (player.ammo > 0) {
+                player.ammo--;
+                updateAmmoDisplay();
+                
+                bullets.push({
+                    x: player.x,
+                    y: player.y,
+                    direction: 0, // Sempre para a direita em mobile
+                    speed: 15,
+                    damage: weapons[currentWeapon].damage,
+                    color: weapons[currentWeapon].color
+                });
+            }
+        }
+        
+        // Spawn de inimigos para a fase atual
+        function spawnEnemiesForPhase() {
+            enemies = [];
+            const enemyCount = 3 + currentPhase * 2;
+            enemiesToKill = enemyCount;
+            enemiesKilledInPhase = 0;
+            
+            for (let i = 0; i < enemyCount; i++) {
+                spawnEnemy();
+            }
+        }
+        
+        // Spawn de um inimigo (ladrão)
+        function spawnEnemy() {
+            // Posição aleatória fora da tela à direita
+            const x = canvas.width + 30;
+            const y = Math.random() * canvas.height;
+            
+            // Velocidade mais lenta para mobile
+            const speed = 0.5 + Math.random() * 0.7;
+            
+            enemies.push({
+                x: x,
+                y: y,
+                radius: 20,
+                color: '#ef4444',
+                speed: speed,
+                health: 50 + (currentPhase * 10),
+                maxHealth: 50 + (currentPhase * 10)
+            });
+        }
+        
+        // Spawn de civis
+        function spawnCivilians() {
+            civilians = [];
+            const civilianCount = 3 + currentPhase;
+            
+            for (let i = 0; i < civilianCount; i++) {
+                // Posição aleatória na tela
+                const x = Math.random() * (canvas.width - 40) + 20;
+                const y = Math.random() * (canvas.height - 40) + 20;
+                
+                civilians.push({
+                    x: x,
+                    y: y,
+                    radius: 15,
+                    color: '#8b5cf6',
+                    speed: 0.7,
+                    panic: false,
+                    panicDirection: 0
+                });
+            }
+        }
+        
+        // Spawn do chefão do crime
+        function spawnBoss() {
+            boss = {
+                x: canvas.width + 50,
+                y: canvas.height / 2,
+                radius: 40,
+                color: '#dc2626',
+                speed: 1.5,
+                health: 300 + (currentPhase * 50),
+                maxHealth: 300 + (currentPhase * 50)
+            };
+            
+            bossActive = true;
+            bossHealthBar.style.display = 'block';
+            updateBossHealth();
+        }
+        
+        // Spawn de recursos
+        function spawnResource(type) {
+            resources.push({
+                x: Math.random() * (canvas.width - 40) + 20,
+                y: Math.random() * (canvas.height - 40) + 20,
+                type: type,
+                width: 20,
+                height: 20
+            });
+        }
+        
+        // Próxima fase
+        function nextPhase() {
+            currentPhase++;
+            
+            if (currentPhase > 5) {
+                gameOver(true);
+                return;
+            }
+            
+            // Atualizar UI
+            document.getElementById('phase-value').textContent = `Missão ${currentPhase}`;
+            
+            // Spawn de inimigos para a nova fase
+            spawnEnemiesForPhase();
+            
+            // Spawn de civis
+            spawnCivilians();
+            
+            // Spawn de recursos
+            spawnResource('ammo');
+            spawnResource('health');
+            
+            // Se for a fase 5, spawnar o chefão
+            if (currentPhase === 5) {
+                setTimeout(() => {
+                    spawnBoss();
+                }, 2000);
+            }
+            
+            // Esconder informações de fase
+            phaseInfo.style.display = 'none';
+            bossHealthBar.style.display = 'none';
+        }
+        
+        // Game over
+        function gameOver(victory = false) {
+            gameRunning = false;
+            gameOverScreen.style.display = 'flex';
+            
+            if (victory) {
+                document.getElementById('game-over').querySelector('h2').textContent = 'MISSÃO CUMPRIDA!';
+                document.getElementById('game-over').querySelector('h2').style.color = '#10b981';
+            }
+            
+            document.getElementById('final-score').textContent = player.score;
+            document.getElementById('final-phase').textContent = currentPhase;
+        }
+        
+        // Mostrar informações de fase completa
+        function showPhaseComplete() {
+            phaseInfo.style.display = 'block';
+            phaseInfo.textContent = `Missão ${currentPhase} completa! +${currentPhase * 200} pontos`;
+            player.score += currentPhase * 200;
+            updateScoreDisplay();
+        }
+        
+        // Reiniciar o jogo
+        function restartGame() {
+            // Resetar jogador
+            player.x = canvas.width / 2;
+            player.y = canvas.height / 2;
+            player.health = 100;
+            player.ammo = weapons[currentWeapon].ammo;
+            player.score = 0;
+            
+            // Resetar fase
+            currentPhase = 1;
+            
+            // Limpar arrays
+            enemies = [];
+            civilians = [];
+            bullets = [];
+            resources = [];
+            boss = null;
+            bossActive = false;
+            phaseTransition = false;
+            
+            // Recriar inimigos, civis e recursos
+            spawnEnemiesForPhase();
+            spawnCivilians();
+            spawnResource('ammo');
+            spawnResource('health');
+            
+            // Atualizar HUD
+            updateHealthDisplay();
+            updateAmmoDisplay();
+            updateScoreDisplay();
+            document.getElementById('phase-value').textContent = `Missão ${currentPhase}`;
+            
+            // Esconder telas
+            gameOverScreen.style.display = 'none';
+            bossHealthBar.style.display = 'none';
+            phaseInfo.style.display = 'none';
+            
+            // Reiniciar jogo
+            gameRunning = true;
+        }
+        
+        // Atualizar displays do HUD
+        function updateHealthDisplay() {
+            document.getElementById('health-value').textContent = player.health;
+        }
+        
+        function updateAmmoDisplay() {
+            document.getElementById('ammo-value').textContent = player.ammo;
+        }
+        
+        function updateScoreDisplay() {
+            document.getElementById('score-value').textContent = player.score;
+        }
+        
+        function updateBossHealth() {
+            if (boss) {
+                const healthPercent = (boss.health / boss.maxHealth) * 100;
+                document.getElementById('boss-health-bar').style.width = `${healthPercent}%`;
+            }
+        }
+        
+        // Funções para atualizar e desenhar elementos do jogo
+        function updateBullets() {
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                const bullet = bullets[i];
+                
+                // Mover a bala (sempre para a direita em mobile)
+                bullet.x += bullet.speed;
+                
+                // Verificar se a bala saiu da tela
+                if (bullet.x > canvas.width) {
+                    bullets.splice(i, 1);
+                    continue;
+                }
+                
+                // Verificar colisão com inimigos
+                for (let j = enemies.length - 1; j >= 0; j--) {
+                    const enemy = enemies[j];
+                    const dx = bullet.x - enemy.x;
+                    const dy = bullet.y - enemy.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (distance < enemy.radius + 3) {
+                        // Dano no inimigo
+                        enemy.health -= bullet.damage;
+                        
+                        // Remover a bala
+                        bullets.splice(i, 1);
+                        
+                        // Verificar se o inimigo morreu
+                        if (enemy.health <= 0) {
+                            player.score += 50;
+                            updateScoreDisplay();
+                            enemies.splice(j, 1);
+                            enemiesKilledInPhase++;
+                        }
+                        
+                        break;
+                    }
+                }
+                
+                // Verificar colisão com civis (penalidade)
+                for (let j = civilians.length - 1; j >= 0; j--) {
+                    const civilian = civilians[j];
+                    const dx = bullet.x - civilian.x;
+                    const dy = bullet.y - civilian.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (distance < civilian.radius + 3) {
+                        // Penalidade por atingir civil
+                        player.score = Math.max(0, player.score - 100);
+                        updateScoreDisplay();
+                        
+                        // Remover a bala
+                        bullets.splice(i, 1);
+                        
+                        // Civil entra em pânico
+                        civilian.panic = true;
+                        civilian.panicDirection = Math.atan2(civilian.y - player.y, civilian.x - player.x);
+                        
+                        break;
+                    }
+                }
+                
+                // Verificar colisão com o boss
+                if (bossActive && boss) {
+                    const dx = bullet.x - boss.x;
+                    const dy = bullet.y - boss.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (distance < boss.radius + 3) {
+                        // Dano no boss
+                        boss.health -= bullet.damage;
+                        updateBossHealth();
+                        
+                        // Remover a bala
+                        bullets.splice(i, 1);
+                    }
+                }
+            }
+        }
+        
+        function updateEnemies() {
+            for (let i = 0; i < enemies.length; i++) {
+                const enemy = enemies[i];
+                
+                // Mover em direção ao jogador (da direita para a esquerda)
+                enemy.x -= enemy.speed;
+                
+                // Verificar colisão com o jogador
+                const dx = player.x - enemy.x;
+                const dy = player.y - enemy.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance < enemy.radius + player.radius) {
+                    player.health -= 0.7;
+                    updateHealthDisplay();
+                }
+                
+                // Remover inimigos que saíram da tela
+                if (enemy.x < -30) {
+                    enemies.splice(i, 1);
+                    i--;
+                }
+            }
+        }
+        
+        function updateCivilians() {
+            for (let i = 0; i < civilians.length; i++) {
+                const civilian = civilians[i];
+                
+                if (civilian.panic) {
+                    // Movimento de pânico (fugindo)
+                    civilian.x += Math.cos(civilian.panicDirection) * civilian.speed * 2;
+                    civilian.y += Math.sin(civilian.panicDirection) * civilian.speed * 2;
+                    
+                    // Verificar se saiu da tela
+                    if (civilian.x < -30 || civilian.x > canvas.width + 30 || 
+                        civilian.y < -30 || civilian.y > canvas.height + 30) {
+                        civilians.splice(i, 1);
+                        i--;
+                        continue;
+                    }
+                } else {
+                    // Movimento aleatório normal
+                    if (Math.random() < 0.02) {
+                        civilian.panicDirection = Math.random() * Math.PI * 2;
+                    }
+                    
+                    civilian.x += Math.cos(civilian.panicDirection) * civilian.speed;
+                    civilian.y += Math.sin(civilian.panicDirection) * civilian.speed;
+                    
+                    // Manter dentro dos limites
+                    civilian.x = Math.max(10, Math.min(canvas.width - 10, civilian.x));
+                    civilian.y = Math.max(10, Math.min(canvas.height - 10, civilian.y));
+                }
+            }
+        }
+        
+        function updateBoss() {
+            if (!boss) return;
+            
+            // Mover em direção ao jogador (da direita para a esquerda)
+            boss.x -= boss.speed;
+            
+            // Verificar colisão com o jogador
+            const dx = player.x - boss.x;
+            const dy = player.y - boss.y;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+            
+            if (distance < boss.radius + player.radius) {
+                player.health -= 2;
+                updateHealthDisplay();
+            }
+        }
+        
+        function updateResources() {
+            for (let i = resources.length - 1; i >= 0; i--) {
+                const resource = resources[i];
+                
+                // Verificar colisão com o jogador
+                const dx = player.x - resource.x;
+                const dy = player.y - resource.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance < player.radius + 10) {
+                    if (resource.type === 'ammo') {
+                        player.ammo = Math.min(weapons[currentWeapon].ammo, player.ammo + 10);
+                        updateAmmoDisplay();
+                    } else if (resource.type === 'health') {
+                        player.health = Math.min(100, player.health + 20);
+                        updateHealthDisplay();
+                    }
+                    
+                    resources.splice(i, 1);
+                    
+                    // Spawn de um novo recurso após um tempo
+                    setTimeout(() => {
+                        spawnResource(Math.random() > 0.5 ? 'ammo' : 'health');
+                    }, 5000);
+                }
+            }
+        }
+        
+        function drawBullets() {
+            for (const bullet of bullets) {
+                ctx.beginPath();
+                ctx.arc(bullet.x, bullet.y, 3, 0, Math.PI * 2);
+                ctx.fillStyle = bullet.color;
+                ctx.fill();
+                ctx.closePath();
+            }
+        }
+        
+        function drawEnemies() {
+            for (const enemy of enemies) {
+                // Corpo do ladrão
+                ctx.beginPath();
+                ctx.arc(enemy.x, enemy.y, enemy.radius, 0, Math.PI * 2);
+                ctx.fillStyle = enemy.color;
+                ctx.fill();
+                ctx.closePath();
+                
+                // Detalhes do ladrão
+                ctx.fillStyle = '#7f1d1d';
+                ctx.beginPath();
+                ctx.arc(enemy.x, enemy.y, enemy.radius * 0.7, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.closePath();
+                
+                // Chapéu de ladrão
+                ctx.fillStyle = '#7f1d1d';
+                ctx.beginPath();
+                ctx.arc(enemy.x, enemy.y - enemy.radius * 0.8, enemy.radius * 0.7, 0, Math.PI, true);
+                ctx.fill();
+                ctx.closePath();
+                
+                // Barra de saúde
+                const healthWidth = 40 * (enemy.health / enemy.maxHealth);
+                ctx.fillStyle = 'black';
+                ctx.fillRect(enemy.x - 20, enemy.y - 35, 40, 5);
+                ctx.fillStyle = 'green';
+                ctx.fillRect(enemy.x - 20, enemy.y - 35, healthWidth, 5);
+            }
+        }
+        
+        function drawCivilians() {
+            for (const civilian of civilians) {
+                // Corpo do civil
+                ctx.beginPath();
+                ctx.arc(civilian.x, civilian.y, civilian.radius, 0, Math.PI * 2);
+                ctx.fillStyle = civilian.panic ? '#ef4444' : civilian.color;
+                ctx.fill();
+                ctx.closePath();
+                
+                // Rosto do civil
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(civilian.x, civilian.y, civilian.radius * 0.6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.closePath();
+                
+                // Expressão facial (alterada se em pânico)
+                ctx.fillStyle = civilian.panic ? '#ef4444' : '#000000';
+                ctx.beginPath();
+                if (civilian.panic) {
+                    // Olhos assustados
+                    ctx.arc(civilian.x - 4, civilian.y - 2, 2, 0, Math.PI * 2);
+                    ctx.arc(civilian.x + 4, civilian.y - 2, 2, 0, Math.PI * 2);
+                    // Boca aberta
+                    ctx.arc(civilian.x, civilian.y + 3, 3, 0, Math.PI, false);
+                } else {
+                    // Olhos normais
+                    ctx.arc(civilian.x - 4, civilian.y - 2, 2, 0, Math.PI * 2);
+                    ctx.arc(civilian.x + 4, civilian.y - 2, 2, 0, Math.PI * 2);
+                    // Sorriso
+                    ctx.arc(civilian.x, civilian.y + 3, 3, 0, Math.PI, true);
+                }
+                ctx.fill();
+                ctx.closePath();
+            }
+        }
+        
+        function drawBoss() {
+            if (!boss) return;
+            
+            // Corpo do chefão
+            ctx.beginPath();
+            ctx.arc(boss.x, boss.y, boss.radius, 0, Math.PI * 2);
+            ctx.fillStyle = boss.color;
+            ctx.fill();
+            ctx.closePath();
+            
+            // Detalhes do chefão
+            ctx.fillStyle = '#7f1d1d';
+            ctx.beginPath();
+            ctx.arc(boss.x, boss.y, boss.radius * 0.8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.closePath();
+            
+            // Chapéu do chefão
+            ctx.fillStyle = '#000000';
+            ctx.beginPath();
+            ctx.arc(boss.x, boss.y - boss.radius * 0.8, boss.radius * 0.7, 0, Math.PI, true);
+            ctx.fill();
+            ctx.closePath();
+            
+            // Óculos de sol
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(boss.x - 15, boss.y - 5, 30, 5);
+            ctx.beginPath();
+            ctx.moveTo(boss.x - 20, boss.y - 5);
+            ctx.lineTo(boss.x - 25, boss.y - 10);
+            ctx.lineTo(boss.x - 15, boss.y - 10);
+            ctx.closePath();
+            ctx.fill();
+            
+            ctx.beginPath();
+            ctx.moveTo(boss.x + 20, boss.y - 5);
+            ctx.lineTo(boss.x + 25, boss.y - 10);
+            ctx.lineTo(boss.x + 15, boss.y - 10);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Charuto
+            ctx.fillStyle = '#8b5cf6';
+            ctx.beginPath();
+            ctx.arc(boss.x + 20, boss.y + 5, 3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.closePath();
+            
+            ctx.fillStyle = '#dc2626';
+            ctx.beginPath();
+            ctx.arc(boss.x + 23, boss.y + 5, 2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.closePath();
+        }
+        
+        function drawResources() {
+            for (const resource of resources) {
+                if (resource.type === 'ammo') {
+                    ctx.fillStyle = '#f59e0b';
+                } else {
+                    ctx.fillStyle = '#10b981';
+                }
+                
+                ctx.fillRect(resource.x - resource.width/2, resource.y - resource.height/2, resource.width, resource.height);
+                
+                // Desenhar a letra correspondente
+                ctx.fillStyle = 'white';
+                ctx.font = '14px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(resource.type === 'ammo' ? 'A' : 'H', resource.x, resource.y);
+            }
+        }
+        
+        // Iniciar o jogo
+        init();
+    </script>
+</body>
+</html>
